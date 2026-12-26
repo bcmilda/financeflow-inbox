@@ -82,6 +82,37 @@ class Nastaveni(ctx: Context) {
     }
 
     fun odhlasit() {
-        p.edit().remove("cilUid").remove("kod").remove("kodVytvoren").apply()
+        p.edit().remove("cilUid").remove("kod").remove("kodVytvoren")
+            .remove("widgetVytah").remove("widgetAkce").remove("widgetCekaji").remove("widgetChyba").apply()
     }
+
+    // ── widget nákupního seznamu ──
+    private fun json(klic: String): JSONObject = try { JSONObject(p.getString(klic, "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+
+    /** Odškrtnutí, která ještě neodešla: {id: {k, at}}. */
+    val widgetCekaji: JSONObject get() = json("widgetCekaji")
+    var widgetChyba: String
+        get() = p.getString("widgetChyba", "") ?: ""
+        set(v) = p.edit().putString("widgetChyba", v).apply()
+
+    fun widgetSeznamy(): List<Seznam> = synchronized(ZAMEK) { NakupLogika.slozit(json("widgetVytah"), json("widgetAkce"), widgetCekaji) }
+
+    fun widgetOdskrtni(id: String, hotovo: Boolean) = synchronized(ZAMEK) {
+        val c = widgetCekaji.put(id, JSONObject().put("k", hotovo).put("at", System.currentTimeMillis()))
+        p.edit().putString("widgetCekaji", c.toString()).commit()
+    }
+    /** Odesláno: přesunout mezi vzkazy v databázi – jen když ho uživatel mezitím nezměnil. */
+    fun widgetOdeslano(id: String, a: JSONObject) = synchronized(ZAMEK) {
+        val c = widgetCekaji
+        if (c.optJSONObject(id)?.optLong("at") == a.optLong("at")) c.remove(id)
+        p.edit().putString("widgetCekaji", c.toString()).putString("widgetAkce", json("widgetAkce").put(id, a).toString()).commit()
+    }
+    fun widgetUloz(vytah: JSONObject?, akce: JSONObject?) = synchronized(ZAMEK) {
+        p.edit().putString("widgetVytah", (vytah ?: JSONObject()).toString()).putString("widgetAkce", (akce ?: JSONObject()).toString()).commit()
+    }
+    fun widgetVybrany(wid: Int): String = p.getString("widgetSeznam$wid", "") ?: ""
+    fun widgetVyber(wid: Int, seznam: String) = p.edit().putString("widgetSeznam$wid", seznam).apply()
+    fun widgetZapomen(wid: Int) = p.edit().remove("widgetSeznam$wid").apply()
+
+    companion object { private val ZAMEK = Any() }
 }

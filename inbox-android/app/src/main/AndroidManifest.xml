@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Seznam aplikací s ikonou na ploše – jen kvůli výběru bankovních aplikací (Android 11+). -->
     <queries>
@@ -37,5 +38,26 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Widget nákupního seznamu na ploše. -->
+        <receiver
+            android:name=".NakupWidget"
+            android:exported="false"
+            android:label="@string/widget_nazev">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_nakup_info" />
+        </receiver>
+        <service
+            android:name=".WidgetRadky"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <service
+            android:name=".WidgetUloha"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

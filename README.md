@@ -3,7 +3,7 @@
 Nadstavba webové appky FinanceFlow (`bcmilda/financeflow`): Android appka, která posílá bankovní notifikace do 📥 Doručených na webu (ADR-230, ADR-232).
 Není to nativní appka FinanceFlow – ta je samostatný projekt n0.2 (`financeflow-native`, plán v `doc/PLAN_NATIVNI_APLIKACE.md` webového repa).
 
-## 📲 FinanceFlow Inbox (Android) · fáze 1 · v0.1.0
+## 📲 FinanceFlow Inbox (Android) · v0.2.0
 
 Malá Android appka, která čte **notifikace z vybraných bankovních aplikací** a posílá jejich text
 do FinanceFlow. Ve webu se objeví v **Import z banky → 📲 Notifikace z telefonu → 📥 Doručené**.
@@ -19,8 +19,17 @@ notifikace, opraví se parser ve webu a appku není potřeba aktualizovat.
 ### Co appka pošle a co ne
 - **Čte jen aplikace, které zaškrtneš** (bankovní se předvyberou podle názvu). Ostatní notifikace ignoruje a nikam neukládá.
 - **Z telefonu odejde jen zpráva s částkou** (Kč, CZK, €, EUR, $, £). Přihlašovací a ověřovací kódy, PIN a hesla **nikdy**.
-- Text se uloží do tvého účtu ve Firebase (EU) jako návrh. Telefon do účtu smí jen **přidat** návrh – nic nepřečte, nic nesmaže (pravidla databáze v11.89).
+- Text se uloží do tvého účtu ve Firebase (EU) jako návrh. Telefon do účtu smí jen **přidat** návrh platby, přečíst výtah nákupního seznamu a zapsat odškrtnutí. Nic jiného nepřečte ani nesmaže (pravidla databáze v13.24).
 - Telefon se přihlašuje **anonymně** a s účtem se propojí jednorázovým kódem. Appka nezná tvůj e-mail ani heslo.
+
+### 🛒 Widget nákupního seznamu (v0.2.0)
+- **Přidání:** v appce bod **5. Nákupní seznam na ploše** → „Přidat widget na plochu“. Nebo podrž prst na ploše → Widgety → FinanceFlow Inbox.
+- **Klepnutí na řádek** položku odškrtne (nebo vrátí). **›** přepne další seznam, **⟳** stáhne čerstvý, **název** otevře FinanceFlow na nákupním seznamu.
+- **Bez signálu** se odškrtnutí uloží v telefonu a odejde, až bude připojení.
+- Obnovuje se sám asi po 30 minutách, po ⟳ a po otevření appky.
+- Skutečný seznam mění web: odškrtnutí si převezme, jakmile FinanceFlow otevřeš.
+- Data: `users/{uid}/widget/nakup` (výtah, píše web) a `users/{uid}/widget/akce/{id}` (odškrtnutí, píše telefon).
+- Potřebuje web a pravidla databáze **v13.24**.
 
 ### Jak ji dostat do telefonu
 1. **Přímý odkaz (doporučeno, otevři v telefonu):**
@@ -38,7 +47,7 @@ Instalace APK mimo Google Play: v telefonu povol „Instalovat neznámé aplikac
 4. **Testovací platba** → ve webu se v 📥 Doručené objeví „Platba kartou 1,00 Kč TESTOVACI PLATBA“. Zahoď ji.
 
 ### Co musí být nasazené ve webu
-- **Pravidla databáze v11.89** (`database.rules.json` → Firebase Console). Bez nich telefon nic nezapíše.
+- **Pravidla databáze** (`database.rules.json` → Firebase Console): v11.89 pro platby, v13.24 pro widget.
 - **Web v11.89** (`js/inbox.js` a další).
 - Ve Firebase **Authentication → Sign-in method → Anonymous** zapnuté. Web ho nepoužívá, zapíná se kvůli telefonu (bez něj chyba HTTP 400 ADMIN_ONLY_OPERATION při „Propojit s FinanceFlow“).
 - Kdyby byl API klíč v Google Cloud omezený jen na web (HTTP referrer), appka posílá hlavičku `Referer: https://financeflow.cz/`. Když to nestačí, přidej v Google Cloud Console ke klíči povolení pro Android.
@@ -59,6 +68,8 @@ inbox-android/
     MainActivity.kt   – obrazovka (4 kroky)
     BankListener.kt   – čtení notifikací (NotificationListenerService), filtr částka / citlivé, odesílání
     FirebaseRest.kt   – anonymní přihlášení, párovací kód, zápis do users/{uid}/inbox (REST, bez SDK)
+    NakupSeznam.kt    – logika widgetu (výtah + odškrtnutí), bez Androidu
+    NakupWidget.kt    – widget na ploše, řádky, synchronizace, záloha bez signálu
     Nastaveni.kt      – nastavení a fronta v telefonu
 .github/workflows/inbox-android.yml – sestavení APK
 ```

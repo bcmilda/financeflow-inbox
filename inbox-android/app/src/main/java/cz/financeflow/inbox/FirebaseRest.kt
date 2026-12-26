@@ -10,16 +10,17 @@ import java.net.URLEncoder
 
 //  Firebase přes REST – bez Firebase SDK a bez Google přihlášení.
 //  Telefon se přihlásí ANONYMNĚ (vlastní uid), účet FinanceFlow s ním propojí uživatel kódem ve webu.
-//  Pravidla databáze (v11.89) dovolí telefonu jen PŘIDAT položku do users/{uid}/inbox propojeného účtu.
-class FirebaseRest(private val n: Nastaveni) {
+//  Pravidla databáze dovolí telefonu jen PŘIDAT položku do users/{uid}/inbox propojeného účtu (v11.89),
+//  číst výtah nákupního seznamu users/{uid}/widget a zapsat odškrtnutí do widget/akce (v13.24).
+class FirebaseRest(private val n: Nastaveni, private val limitMs: Int = 15000) {
 
     class Chyba(val kod: Int, zprava: String) : Exception(zprava)
 
     private fun http(metoda: String, url: String, telo: String?, typ: String = "application/json"): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.requestMethod = metoda
-        c.connectTimeout = 15000
-        c.readTimeout = 15000
+        c.connectTimeout = limitMs
+        c.readTimeout = limitMs
         c.setRequestProperty("Referer", Konfig.REFERER)
         if (telo != null) {
             c.doOutput = true
@@ -124,5 +125,17 @@ class FirebaseRest(private val n: Nastaveni) {
             .put("postedAt", o.optLong("postedAt"))
             .put("v", 1)
         http("PUT", db("users/$cil/inbox/${o.getString("id")}"), telo.toString())
+    }
+
+    /** Výtah nákupního seznamu pro widget {nakup, akce}; null = web ho ještě nezapsal. */
+    fun nactiWidget(): JSONObject? {
+        val t = http("GET", db("users/${n.cilUid}/widget"), null)
+        return if (t == "null" || t.isBlank()) null else JSONObject(t)
+    }
+
+    /** Odškrtnutí položky na ploše; do seznamu ho přenese web. */
+    fun posliOdskrtnuti(id: String, a: JSONObject) {
+        val telo = JSONObject().put("k", a.getBoolean("k")).put("at", a.getLong("at")).put("dev", n.devUid)
+        http("PUT", db("users/${n.cilUid}/widget/akce/$id"), telo.toString())
     }
 }

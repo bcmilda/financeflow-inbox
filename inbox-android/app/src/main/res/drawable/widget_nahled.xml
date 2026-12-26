@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Náhled ve výběru widgetů. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="150dp" android:viewportWidth="200" android:viewportHeight="150">
+    <path android:fillColor="#1A1E2E" android:pathData="M16,0h168a16,16 0,0 1,16 16v118a16,16 0,0 1,-16 16h-168a16,16 0,0 1,-16 -16v-118a16,16 0,0 1,16 -16z" />
+    <path android:fillColor="#E8EAF2" android:pathData="M16,18h84v8h-84z" />
+    <path android:strokeColor="#A8AEC8" android:strokeWidth="2" android:pathData="M16,44h14v14h-14z" />
+    <path android:fillColor="#E8EAF2" android:pathData="M42,48h90v6h-90z" />
+    <path android:strokeColor="#A8AEC8" android:strokeWidth="2" android:pathData="M16,74h14v14h-14z" />
+    <path android:fillColor="#E8EAF2" android:pathData="M42,78h66v6h-66z" />
+    <path android:fillColor="#22C55E" android:pathData="M16,104h14v14h-14z" />
+    <path android:fillColor="#6B7290" android:pathData="M42,108h78v6h-78z" />
+</vector>

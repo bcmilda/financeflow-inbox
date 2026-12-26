@@ -2,6 +2,7 @@ package cz.financeflow.inbox
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -29,7 +30,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 //  Jediná obrazovka: 1) přístup k oznámením, 2) propojení s FinanceFlow, 3) bankovní aplikace,
-//  4) poslední zachycené platby. Rozhraní je postavené v kódu (bez XML), ať je projekt co nejmenší.
+//  4) poslední zachycené platby, 5) widget nákupního seznamu. Rozhraní je postavené v kódu (bez XML), ať je projekt co nejmenší.
 class MainActivity : Activity() {
 
     private lateinit var n: Nastaveni
@@ -65,6 +66,7 @@ class MainActivity : Activity() {
         vykresli()
         if (n.cilUid.isEmpty() && n.kod.isNotEmpty()) hlidejPropojeni()
         if (n.cilUid.isNotEmpty()) overPropojeni()
+        obnovWidget()
     }
 
     override fun onPause() {
@@ -175,6 +177,34 @@ class MainActivity : Activity() {
         radek.addView(tlacitko("Odeslat čekající") { Odesilac.odesliVse(applicationContext) { hl.post { vykresli() } } })
         radek.addView(tlacitko("Testovací platba") { testovaci() })
         k4.addView(radek)
+
+        // 5) widget nákupního seznamu
+        val k5 = karta("5. Nákupní seznam na ploše")
+        k5.addView(text("Widget ukáže nákupní seznam z FinanceFlow. Položku odškrtneš klepnutím přímo na ploše, máš-li víc seznamů, přepínáš je šipkou.", 13f, POPIS))
+        when {
+            n.cilUid.isEmpty() -> k5.addView(text("Nejdřív propoj telefon (bod 2).", 13f, ZLUTA))
+            n.widgetChyba.isNotEmpty() -> k5.addView(text("⚠ ${n.widgetChyba}", 13f, CERVENA))
+            n.widgetSeznamy().isEmpty() -> k5.addView(text("Seznam zatím nepřišel – otevři FinanceFlow (v13.24 a novější) a vrať se sem.", 13f, ZLUTA))
+            else -> k5.addView(text("✓ " + n.widgetSeznamy().joinToString(" · ") { "${it.nazev} (${it.zbyva})" }, 13f, ZELENA))
+        }
+        k5.addView(tlacitko(if (NakupWidget.idcka(this).isEmpty()) "Přidat widget na plochu" else "Přidat další widget") { pridejWidget() })
+    }
+
+    private fun pridejWidget() {
+        val m = AppWidgetManager.getInstance(this)
+        if (m.isRequestPinAppWidgetSupported && m.requestPinAppWidget(ComponentName(this, NakupWidget::class.java), null, null)) return
+        AlertDialog.Builder(this).setMessage("Tahle plocha neumí widget přidat z appky. Podrž prst na prázdném místě plochy → Widgety → FinanceFlow Inbox.")
+            .setPositiveButton("OK", null).show()
+    }
+
+    /** Čerstvý seznam při každém otevření appky (widget i bod 5). */
+    private fun obnovWidget() {
+        if (n.cilUid.isEmpty()) { NakupWidget.vykresli(this); return }
+        NakupWidget.VLAKNO.execute {
+            NakupSync.synchronizuj(applicationContext)
+            NakupWidget.vykresli(applicationContext)
+            hl.post { vykresli() }
+        }
     }
 
     private fun seznamAplikaci(): List<Pair<String, String>> {
@@ -243,6 +273,7 @@ class MainActivity : Activity() {
                     n.kod = ""
                     hl.post { Toast.makeText(this, "✓ Propojeno s FinanceFlow", Toast.LENGTH_LONG).show() }
                     Odesilac.odesliVse(applicationContext)
+                    hl.post { obnovWidget() }
                 } else if (hlasit && uid.isEmpty()) {
                     hl.post { Toast.makeText(this, "Ještě nepropojeno – opiš kód ve FinanceFlow", Toast.LENGTH_SHORT).show() }
                 }
@@ -256,7 +287,7 @@ class MainActivity : Activity() {
     private fun odpoj() {
         AlertDialog.Builder(this)
             .setMessage("Odpojit telefon od FinanceFlow? Notifikace přestanou chodit.")
-            .setPositiveButton("Odpojit") { _, _ -> naPozadi { FirebaseRest(n).odpoj() } }
+            .setPositiveButton("Odpojit") { _, _ -> naPozadi { FirebaseRest(n).odpoj(); NakupWidget.vykresli(applicationContext) } }
             .setNegativeButton("Zrušit", null).show()
     }
 

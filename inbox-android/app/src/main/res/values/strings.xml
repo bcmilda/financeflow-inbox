@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FinanceFlow Inbox</string>
+    <string name="widget_nazev">Nákupní seznam</string>
+    <string name="widget_popis">Nákupní seznam z FinanceFlow, položky odškrtneš přímo na ploše</string>
+    <string name="widget_obnovit">Obnovit seznam</string>
+    <string name="widget_dalsi">Další seznam</string>
+    <string name="widget_odskrtnout">Odškrtnout</string>
 </resources>

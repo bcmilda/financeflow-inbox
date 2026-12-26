@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jeden řádek seznamu. Klepnutí kamkoli na řádek položku odškrtne. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/r_radek"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="44dp"
+    android:orientation="horizontal"
+    android:paddingRight="4dp">
+
+    <ImageView
+        android:id="@+id/r_box"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:contentDescription="@string/widget_odskrtnout"
+        android:src="@drawable/ic_prazdne" />
+
+    <TextView
+        android:id="@+id/r_nazev"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="10dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="#E8EAF2"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/r_pocet"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="8dp"
+        android:textColor="#A8AEC8"
+        android:textSize="14sp" />
+</LinearLayout>
